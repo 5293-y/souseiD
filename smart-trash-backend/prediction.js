@@ -19,7 +19,10 @@ function checkLimit(predictedWeight, maxWeight) {
 }
 // 予測重量に応じて警告レベルを判定する関数
 function checkWarningLevel(predictedWeight, maxWeight) {
-
+    // 最大重量が0以下の場合は判定しない
+    if (maxWeight <= 0) {
+        return "エラー：最大重量が正しくありません";
+    }
     const ratio = predictedWeight / maxWeight;
 
     if (ratio >= 0.9) {

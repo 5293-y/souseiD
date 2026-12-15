@@ -1,5 +1,10 @@
 // データを読み込む
-const { categories, trashData, addHistory } = require("./data.js");
+const {
+    categories,
+    trashData,
+    addHistory,
+    completeCollection
+} = require("./data.js");
 const {
     predictWeight,
     checkLimit,
@@ -72,3 +77,48 @@ for (const category of categories) {
 
     console.log(category + "の平均増加量：" + averageIncrease + "g");
 }
+// 回収完了時のリセットテスト
+console.log("\n--- 回収完了テスト ---");
+
+// テスト用に缶の重量を150gにする
+trashData["缶"].currentWeight = 150;
+
+// 回収完了処理を実行
+completeCollection("缶");
+
+// リセット後の重量を表示
+console.log("回収後の缶の重量：" + trashData["缶"].currentWeight + "g");
+
+// 履歴が残っているか確認
+console.log("回収後の履歴：");
+console.log(trashData["缶"].history);
+
+// 異常データのテスト
+console.log("\n--- 異常データテスト ---");
+
+// 正常なデータ
+addHistory("缶", 100);
+
+// マイナスの重量
+addHistory("缶", -50);
+
+// 文字列の重量
+addHistory("缶", "abc");
+
+// 存在しないゴミの種類
+addHistory("紙", 100);
+
+// 履歴を確認
+console.log("缶の履歴：");
+console.log(trashData["缶"].history);
+
+// 最大重量0のテスト
+console.log("\n--- 最大重量の異常テスト ---");
+
+console.log(
+    checkWarningLevel(100, 0)
+);
+
+console.log(
+    checkWarningLevel(100, -100)
+);
