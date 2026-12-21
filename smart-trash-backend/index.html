@@ -10,29 +10,134 @@
     <button id="getData">充填率を取得</button>
 
     <p id="result">まだデータを取得していません</p>
+    <h2>満杯予測</h2>
+    <p id="petPrediction">ペットボトル：未計算</p>
+    <p id="bottlePrediction">瓶：未計算</p>
+    <p id="canPrediction">缶：未計算</p>
+    <p id="historyCount">履歴：まだ保存されていません</p>
+    <h2>充填率の履歴</h2>
+
+    <table border="1">     <thead>         <tr>             <th>取得時刻</th>             <th>ペットボトル</th>             <th>瓶</th>             <th>缶</th>         </tr>     </thead>     <tbody id="historyTable">     </tbody> </table>
 
     <script src="data.js"></script>
     <script src="communication.js"></script>
+    <script src="prediction.js"></script>
 
     <script>
-        document.getElementById("getData").addEventListener("click", async () => {
-            const fillRates = await getFillRates();
+    const button = document.getElementById("getData");
+    const result = document.getElementById("result");
+    const historyCount = document.getElementById("historyCount");
+    // 予測結果を表示する場所
+    const petPrediction = document.getElementById("petPrediction");
+    const bottlePrediction = document.getElementById("bottlePrediction");
+    const canPrediction = document.getElementById("canPrediction");
 
-            if (fillRates === null) {
-                document.getElementById("result").textContent =
-                    "通信に失敗しました";
-                return;
-            }
+    // 次の回収日までの日数（仮の値）
+    const daysUntilCollection = 3;
 
-            const success = updateFillRates(fillRates);
+    // 通信中かどうかを確認
+    let isFetching = false;
 
-            if (success) {
-                document.getElementById("result").textContent =
-                    `ペットボトル：${trashData["ペットボトル"].currentFillRate}% / ` +
-                    `瓶：${trashData["瓶"].currentFillRate}% / ` +
-                    `缶：${trashData["缶"].currentFillRate}%`;
-            }
-        });
-    </script>
+    // 充填率を取得して画面に表示
+    async function fetchAndDisplay() {
+
+        // 通信中なら重複して要求しない
+        if (isFetching) return;
+
+        isFetching = true;
+
+        const fillRates = await getFillRates();
+
+        if (fillRates === null) {
+            result.textContent = "通信に失敗しました";
+            isFetching = false;
+            return;
+        }
+
+        const success = updateFillRates(fillRates);
+
+        if (success) {
+            result.textContent =
+                `ペットボトル：${trashData["ペットボトル"].currentFillRate}% / ` +
+                `瓶：${trashData["瓶"].currentFillRate}% / ` +
+                `缶：${trashData["缶"].currentFillRate}% / ` +
+                `取得時刻：${new Date().toLocaleTimeString()}`;
+        }
+
+        isFetching = false;
+    }
+// 3種類の充填率を予測する関数
+function calculatePredictions() {
+    const categories = ["ペットボトル", "瓶", "缶"];
+
+    const predictionElements = {
+        "ペットボトル": petPrediction,
+        "瓶": bottlePrediction,
+        "缶": canPrediction
+    };
+
+    categories.forEach(category => {
+        const currentFillRate =
+            trashData[category].currentFillRate;
+
+        const history =
+            trashData[category].fillRateHistory;
+
+        const averageIncrease =
+            calculateAverageFillRateIncrease(history);
+
+        const predictedFillRate = predictFillRate(
+            currentFillRate,
+            averageIncrease,
+            daysUntilCollection
+        );
+
+        const warning = checkFillRateWarning(predictedFillRate);
+
+        predictionElements[category].textContent =
+            `${category}：予測 ${predictedFillRate.toFixed(1)}% / ${warning}`;
+    });
+}
+    // 履歴を表に表示する関数
+function displayHistory() {
+    const table = document.getElementById("historyTable");
+
+    // 表の中身を一度消す
+    table.innerHTML = "";
+
+    const petHistory = trashData["ペットボトル"].fillRateHistory;
+    const bottleHistory = trashData["瓶"].fillRateHistory;
+    const canHistory = trashData["缶"].fillRateHistory;
+
+    // 保存されている履歴を順番に表示
+    for (let i = 0; i < petHistory.length; i++) {
+        const row = table.insertRow();
+
+        row.insertCell().textContent = petHistory[i].date;
+        row.insertCell().textContent = petHistory[i].fillRate + "%";
+        row.insertCell().textContent = bottleHistory[i].fillRate + "%";
+        row.insertCell().textContent = canHistory[i].fillRate + "%";
+    }
+}
+    // ボタンを押したときに取得
+    button.addEventListener("click", fetchAndDisplay);
+
+    // 最初に1回取得
+    fetchAndDisplay();
+
+    // 3秒ごとに自動取得
+    setInterval(fetchAndDisplay, 3000);
+    // 1分ごとに履歴を保存して件数を表示
+    setInterval(() => {
+        saveFillRateHistory();
+        displayHistory();
+        const count = trashData["ペットボトル"].fillRateHistory.length;
+        historyCount.textContent = `履歴：${count}件保存済み`;
+        console.log("ペットボトルの履歴：", trashData["ペットボトル"].fillRateHistory);
+        console.log("瓶の履歴：", trashData["瓶"].fillRateHistory);
+        console.log("缶の履歴：", trashData["缶"].fillRateHistory);
+    }, 60000);
+</script>
+
 </body>
 </html>

@@ -7,9 +7,13 @@ const {
 } = require("./data.js");
 const {
     predictWeight,
+    predictFillRate,
+    limitFillRate,
     checkLimit,
     checkWarningLevel,
-    calculateAverageIncrease
+    checkFillRateWarning,
+    calculateAverageIncrease,
+    calculateAverageFillRateIncrease
 } = require("./prediction.js");
 
 // テスト用データ
@@ -122,3 +126,55 @@ console.log(
 console.log(
     checkWarningLevel(100, -100)
 );
+// 3種類の充填率の予測テスト
+console.log("\n--- 3種類の充填率予測テスト ---");
+
+// テスト用の充填率履歴
+trashData["ペットボトル"].fillRateHistory = [
+    { date: "2026-12-19T00:00:00", fillRate: 30 },
+    { date: "2026-12-20T00:00:00", fillRate: 40 },
+    { date: "2026-12-21T00:00:00", fillRate: 50 }
+];
+
+trashData["瓶"].fillRateHistory = [
+    { date: "2026-12-19T00:00:00", fillRate: 20 },
+    { date: "2026-12-20T00:00:00", fillRate: 30 },
+    { date: "2026-12-21T00:00:00", fillRate: 40 }
+];
+
+trashData["缶"].fillRateHistory = [
+    { date: "2026-12-19T00:00:00", fillRate: 60 },
+    { date: "2026-12-20T00:00:00", fillRate: 70 },
+    { date: "2026-12-21T00:00:00", fillRate: 80 }
+];
+
+// 現在の充填率と次回回収日までの日数
+const fillRateTestData = {
+    "ペットボトル": { currentFillRate: 50, days: 5 },
+    "瓶": { currentFillRate: 40, days: 4 },
+    "缶": { currentFillRate: 80, days: 3 }
+};
+
+// 3種類それぞれの予測
+for (const category of categories) {
+
+    const data = fillRateTestData[category];
+
+    const averageIncrease =
+        calculateAverageFillRateIncrease(
+            trashData[category].fillRateHistory
+        );
+
+    const predictedFillRate = predictFillRate(
+        data.currentFillRate,
+        averageIncrease,
+        data.days
+    );
+
+    console.log("\n" + category);
+    console.log("平均増加量：" + averageIncrease + "ポイント/日");
+    console.log("予測充填率：" + predictedFillRate + "%");
+    const displayFillRate = limitFillRate(predictedFillRate);
+    console.log("画面表示用充填率：" + displayFillRate + "%");
+    console.log(checkFillRateWarning(predictedFillRate));
+}

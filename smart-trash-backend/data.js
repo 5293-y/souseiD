@@ -83,14 +83,29 @@ function updateFillRates(fillRates) {
 
         trashData[category].currentFillRate = rate;
 
-        trashData[category].fillRateHistory.push({
-            date: new Date().toLocaleString("ja-JP"),
-            fillRate: rate
-        });
     });
 
     // 更新成功
     return true;
+}
+
+// 充填率データを更新する関数
+function updateFillRates(fillRates) {
+    // ここは今までのコードのまま
+    // ...
+    return true;
+}
+
+// ↓ この下に追加する
+
+// 現在の充填率を履歴に保存する関数
+function saveFillRateHistory() {
+    categories.forEach(category => {
+        trashData[category].fillRateHistory.push({
+            date: new Date().toLocaleString("ja-JP"),
+            fillRate: trashData[category].currentFillRate
+        });
+    });
 }
 
 // 回収完了時に現在の重量をリセットする関数
@@ -105,6 +120,7 @@ if (typeof module !== "undefined" && module.exports) {
         trashData,
         addHistory,
         updateFillRates,
+        saveFillRateHistory,
         completeCollection
     };
 }
@@ -113,4 +129,5 @@ if (typeof module !== "undefined" && module.exports) {
 if (typeof window !== "undefined") {
     window.trashData = trashData;
     window.updateFillRates = updateFillRates;
+    window.saveFillRateHistory = saveFillRateHistory;
 }

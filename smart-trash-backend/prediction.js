@@ -33,10 +33,33 @@ function checkWarningLevel(predictedWeight, maxWeight) {
         return "正常：余裕があります";
     }
 }
-// 平均重量増加量を計算する関数
-function calculateAverageIncrease(history) {
 
-    if (history.length < 2) {
+// 予測充填率に応じて警告レベルを判定する関数
+function checkFillRateWarning(predictedFillRate) {
+
+    if (predictedFillRate >= 90) {
+        return "警告：満杯に近い状態です";
+    } else if (predictedFillRate >= 70) {
+        return "注意：充填率が高くなっています";
+    } else {
+        return "正常：余裕があります";
+    }
+}
+
+// 平均重量増加量を計算する関数（1日あたり）
+function calculateAverageIncrease(history) {
+    return calculateAverageByKey(history, "weight");
+}
+
+// 平均充填率増加量を計算する関数（1日あたり）
+function calculateAverageFillRateIncrease(history) {
+    return calculateAverageByKey(history, "fillRate");
+}
+
+// 共通の平均増加量計算
+function calculateAverageByKey(history, key) {
+
+    if (!Array.isArray(history) || history.length < 2) {
         return 0;
     }
 
@@ -44,16 +67,15 @@ function calculateAverageIncrease(history) {
     let validIntervals = 0;
 
     for (let i = 1; i < history.length; i++) {
+
         const increase =
-            history[i].weight - history[i - 1].weight;
-            // 測定日時を取得
-            const date1 = new Date(history[i - 1].date);
-            const date2 = new Date(history[i].date);
+            history[i][key] - history[i - 1][key];
 
-            // 測定間隔を日数に変換
-            const days = (date2 - date1) / (1000 * 60 * 60 * 24);
+        const date1 = new Date(history[i - 1].date);
+        const date2 = new Date(history[i].date);
 
-        // 1日あたりの増加量を計算
+        const days = (date2 - date1) / (1000 * 60 * 60 * 24);
+
         if (days > 0) {
             totalIncrease += increase / days;
             validIntervals++;
@@ -67,10 +89,39 @@ function calculateAverageIncrease(history) {
     return totalIncrease / validIntervals;
 }
 
-// ほかのファイルから使えるようにする
-module.exports = {
-    predictWeight,
-    checkLimit,
-    checkWarningLevel,
-    calculateAverageIncrease
-};
+// 次回回収日までの予測充填率を計算する関数
+function predictFillRate(currentFillRate, averageIncrease, daysUntilCollection) {
+
+    const predictedFillRate =
+        currentFillRate + averageIncrease * daysUntilCollection;
+
+    return predictedFillRate;
+}
+
+// 画面表示用の充填率を0～100%に調整する関数
+function limitFillRate(fillRate) {
+    return Math.min(100, Math.max(0, fillRate));
+}
+
+// ほかのファイルから使えるようにする（Node.js用）
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+        predictWeight,
+        predictFillRate,
+        limitFillRate,
+        checkLimit,
+        checkWarningLevel,
+        checkFillRateWarning,
+        calculateAverageIncrease,
+        calculateAverageFillRateIncrease
+    };
+}
+
+// ブラウザから使えるようにする
+if (typeof window !== "undefined") {
+    window.predictFillRate = predictFillRate;
+    window.limitFillRate = limitFillRate;
+    window.checkFillRateWarning = checkFillRateWarning;
+    window.calculateAverageFillRateIncrease =
+        calculateAverageFillRateIncrease;
+}
