@@ -49,3 +49,36 @@ async function getFillRates() {
     console.log("3回通信に失敗しました");
     return null;
 }
+
+// Cloudflare WorkersのURL
+const CLOUDFLARE_URL = "https://smart-trash-api.ep25016-5293.workers.dev";
+
+// 取得した充填率をCloudflareに保存する関数
+async function saveFillRatesToCloudflare(fillRates) {
+    try {
+        const response = await fetch(`${CLOUDFLARE_URL}/fill-rate`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                mode: "level",
+                fill_rate: fillRates
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Cloudflareへの保存に失敗しました");
+        }
+
+        const result = await response.json();
+
+        console.log("Cloudflareへの保存成功", result);
+
+        return true;
+
+    } catch (error) {
+        console.error("Cloudflare通信エラー", error);
+        return false;
+    }
+}

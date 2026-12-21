@@ -8,6 +8,7 @@
     <h1>スマートゴミ箱 通信テスト</h1>
 
     <button id="getData">充填率を取得</button>
+    <button id="saveData">充填率を手動保存</button>
 
     <p id="result">まだデータを取得していません</p>
     <h2>満杯予測</h2>
@@ -25,6 +26,7 @@
 
     <script>
     const button = document.getElementById("getData");
+    const saveButton = document.getElementById("saveData");
     const result = document.getElementById("result");
     const historyCount = document.getElementById("historyCount");
     // 予測結果を表示する場所
@@ -37,6 +39,7 @@
 
     // 通信中かどうかを確認
     let isFetching = false;
+    let lastCloudSaveTime = 0;
 
     // 充填率を取得して画面に表示
     async function fetchAndDisplay() {
@@ -62,7 +65,15 @@
                 `瓶：${trashData["瓶"].currentFillRate}% / ` +
                 `缶：${trashData["缶"].currentFillRate}% / ` +
                 `取得時刻：${new Date().toLocaleTimeString()}`;
+
+            // 1分に1回、Cloudflareに保存
+            const now = Date.now();
+
+            if (now - lastCloudSaveTime >= 60000) {
+            lastCloudSaveTime = now;
+            await saveFillRatesToCloudflare(fillRates);
         }
+    }
 
         isFetching = false;
     }
@@ -121,6 +132,23 @@ function displayHistory() {
 }
     // ボタンを押したときに取得
     button.addEventListener("click", fetchAndDisplay);
+    // 手動保存ボタンを押したとき
+    saveButton.addEventListener("click", async () => {
+        const fillRates = await getFillRates();
+
+        if (fillRates === null) {
+            result.textContent = "通信に失敗したため保存できません";
+            return;
+        }
+
+        const success = await saveFillRatesToCloudflare(fillRates);
+
+        if (success) {
+            result.textContent = "Cloudflareへの手動保存に成功しました！";
+        } else {
+            result.textContent = "Cloudflareへの保存に失敗しました";
+        }
+    });
 
     // 最初に1回取得
     fetchAndDisplay();
