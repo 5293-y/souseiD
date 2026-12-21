@@ -82,3 +82,23 @@ async function saveFillRatesToCloudflare(fillRates) {
         return false;
     }
 }
+// Cloudflareから充填率の履歴を取得する関数
+async function getFillRateHistory() {
+    try {
+        const response = await fetch(`${CLOUDFLARE_URL}/history`);
+
+        if (!response.ok) {
+            throw new Error("履歴の取得に失敗しました");
+        }
+
+        const history = await response.json();
+
+        console.log("履歴の取得成功", history);
+
+        return history;
+
+    } catch (error) {
+        console.error("履歴取得エラー", error);
+        return null;
+    }
+}

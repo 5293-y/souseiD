@@ -9,6 +9,8 @@
 
     <button id="getData">充填率を取得</button>
     <button id="saveData">充填率を手動保存</button>
+    <button id="testSave">テストデータを保存</button>
+    <button id="getHistory">履歴を取得</button>
 
     <p id="result">まだデータを取得していません</p>
     <h2>満杯予測</h2>
@@ -27,6 +29,8 @@
     <script>
     const button = document.getElementById("getData");
     const saveButton = document.getElementById("saveData");
+    const testSaveButton = document.getElementById("testSave");
+    const getHistoryButton = document.getElementById("getHistory");
     const result = document.getElementById("result");
     const historyCount = document.getElementById("historyCount");
     // 予測結果を表示する場所
@@ -109,7 +113,36 @@ function calculatePredictions() {
             `${category}：予測 ${predictedFillRate.toFixed(1)}% / ${warning}`;
     });
 }
-    // 履歴を表に表示する関数
+
+// Cloudflareから取得した履歴を表に表示する
+async function displayCloudflareHistory() {
+    const history = await getFillRateHistory();
+
+    if (history === null) {
+        result.textContent = "履歴の取得に失敗しました";
+        return;
+    }
+
+    const table = document.getElementById("historyTable");
+
+    table.innerHTML = "";
+
+    history.forEach(item => {
+        let row = table.insertRow();
+
+        row.insertCell().textContent = item.recorded_at;
+        row.insertCell().textContent =
+            item.category === "ペットボトル" ? item.fill_rate + "%" : "";
+        row.insertCell().textContent =
+            item.category === "瓶" ? item.fill_rate + "%" : "";
+        row.insertCell().textContent =
+            item.category === "缶" ? item.fill_rate + "%" : "";
+    });
+
+    historyCount.textContent = `履歴：${history.length}件取得`;
+}
+
+// 履歴を表に表示する関数
 function displayHistory() {
     const table = document.getElementById("historyTable");
 
@@ -132,6 +165,8 @@ function displayHistory() {
 }
     // ボタンを押したときに取得
     button.addEventListener("click", fetchAndDisplay);
+    // D1から履歴を取得するボタン
+    getHistoryButton.addEventListener("click", displayCloudflareHistory);
     // 手動保存ボタンを押したとき
     saveButton.addEventListener("click", async () => {
         const fillRates = await getFillRates();
@@ -147,6 +182,18 @@ function displayHistory() {
             result.textContent = "Cloudflareへの手動保存に成功しました！";
         } else {
             result.textContent = "Cloudflareへの保存に失敗しました";
+        }
+    });
+    // テストデータを保存するボタン
+    testSaveButton.addEventListener("click", async () => {
+        const testData = [51.7, 6.7, 66.0];
+
+        const success = await saveFillRatesToCloudflare(testData);
+
+        if (success) {
+            result.textContent = "テストデータの保存に成功しました！";
+        } else {
+            result.textContent = "テストデータの保存に失敗しました";
         }
     });
 
