@@ -1,0 +1,51 @@
+// M5StackのIPアドレス
+const M5STACK_URL = "http://192.168.1.150/level";
+
+// M5Stackから充填率データを取得する関数
+async function getFillRates() {
+
+    // 最大3回まで通信を試す
+    for (let i = 1; i <= 3; i++) {
+
+        try {
+            console.log(`${i}回目の通信を開始`);
+
+            const response = await fetch(M5STACK_URL);
+
+            if (!response.ok) {
+                throw new Error("HTTP通信エラー");
+            }
+
+            const data = await response.json();
+
+            // データ形式の確認
+            if (
+                data.mode !== "level" ||
+                !Array.isArray(data.fill_rate) ||
+                data.fill_rate.length !== 3 ||
+                !data.fill_rate.every(rate =>
+                    typeof rate === "number" &&
+                    Number.isFinite(rate) &&
+                    rate >= 0 &&
+                    rate <= 100
+                )
+            ) {
+                throw new Error("受信データが正しくありません");
+            }
+
+            console.log("充填率を取得しました", data);
+
+            return data.fill_rate;
+
+        } catch (error) {
+            console.log(`${i}回目の通信に失敗しました`, error);
+
+            if (i < 3) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+        }
+    }
+
+    console.log("3回通信に失敗しました");
+    return null;
+}

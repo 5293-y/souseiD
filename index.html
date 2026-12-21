@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>スマートゴミ箱 通信テスト</title>
+</head>
+<body>
+    <h1>スマートゴミ箱 通信テスト</h1>
+
+    <button id="getData">充填率を取得</button>
+
+    <p id="result">まだデータを取得していません</p>
+
+    <script src="data.js"></script>
+    <script src="communication.js"></script>
+
+    <script>
+        document.getElementById("getData").addEventListener("click", async () => {
+            const fillRates = await getFillRates();
+
+            if (fillRates === null) {
+                document.getElementById("result").textContent =
+                    "通信に失敗しました";
+                return;
+            }
+
+            const success = updateFillRates(fillRates);
+
+            if (success) {
+                document.getElementById("result").textContent =
+                    `ペットボトル：${trashData["ペットボトル"].currentFillRate}% / ` +
+                    `瓶：${trashData["瓶"].currentFillRate}% / ` +
+                    `缶：${trashData["缶"].currentFillRate}%`;
+            }
+        });
+    </script>
+</body>
+</html>

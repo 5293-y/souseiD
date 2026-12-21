@@ -6,17 +6,23 @@ const trashData = {
     "缶": {
         currentWeight: 0,
         maxWeight: 0,
-        history: []
+        history: [],
+        currentFillRate: 0,
+        fillRateHistory: []
     },
     "ペットボトル": {
         currentWeight: 0,
         maxWeight: 0,
-        history: []
+        history: [],
+        currentFillRate: 0,
+        fillRateHistory: []
     },
     "瓶": {
         currentWeight: 0,
         maxWeight: 0,
-        history: []
+        history: [],
+        currentFillRate: 0,
+        fillRateHistory: []
     }
 };
 
@@ -48,15 +54,63 @@ function addHistory(category, weight) {
     // 指定したゴミ箱の履歴に追加
     trashData[category].history.push(record);
 }
+
+// 充填率データを更新する関数
+function updateFillRates(fillRates) {
+
+    // データが3種類あるか確認
+    if (!Array.isArray(fillRates) || fillRates.length !== 3) {
+        console.log("エラー：充填率データが正しくありません");
+        return false;
+    }
+
+    // 充填率の数値を確認
+    if (!fillRates.every(rate =>
+        typeof rate === "number" &&
+        Number.isFinite(rate) &&
+        rate >= 0 &&
+        rate <= 100
+    )) {
+        console.log("エラー：充填率は0～100の数値にしてください");
+        return false;
+    }
+
+    // ペットボトル → 瓶 → 缶 の順番で保存
+    const order = ["ペットボトル", "瓶", "缶"];
+
+    order.forEach((category, index) => {
+        const rate = fillRates[index];
+
+        trashData[category].currentFillRate = rate;
+
+        trashData[category].fillRateHistory.push({
+            date: new Date().toLocaleString("ja-JP"),
+            fillRate: rate
+        });
+    });
+
+    // 更新成功
+    return true;
+}
+
 // 回収完了時に現在の重量をリセットする関数
 function completeCollection(category) {
     trashData[category].currentWeight = 0;
 }
 
-// データを外部ファイルから使えるようにする
-module.exports = {
-    categories,
-    trashData,
-    addHistory,
-    completeCollection
-};
+// Node.jsから使う場合
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+        categories,
+        trashData,
+        addHistory,
+        updateFillRates,
+        completeCollection
+    };
+}
+
+// ブラウザから使う場合
+if (typeof window !== "undefined") {
+    window.trashData = trashData;
+    window.updateFillRates = updateFillRates;
+}
