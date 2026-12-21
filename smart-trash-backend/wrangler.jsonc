@@ -2,6 +2,7 @@
   "name": "empty-hall-e349",
   "compatibility_date": "2026-12-21",
   "assets": {
-    "directory": "."
+    "directory": "./",
+    "binding": "ASSETS"
   }
 }
